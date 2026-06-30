@@ -1,0 +1,317 @@
+/*
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Main.java to edit this template
+ */
+package tugas.akhir_last.project;
+import java.io.*;
+import java.text.SimpleDateFormat;
+import java.util.*;
+/**
+ *
+ * @author Deeee
+ */
+public class ManajemenProdukProduksi {
+ 
+    public static void main(String[] args) {
+        ArrayList<ProdukProduksi> data = new ArrayList<>();
+        Scanner in = new Scanner(System.in);
+        String namaFile = "data_produksi.txt";
+ 
+        muat(data, namaFile);
+ 
+        int pilih;
+        do {
+            tampilMenu();
+            System.out.print("Pilih menu: ");
+            pilih = bacaInt(in);
+            switch (pilih) {
+                case 1: tambah(data, in); break;
+                case 2: tampil(data); break;
+                case 3: ubah(data, in); break;
+                case 4: hapus(data, in); break;
+                case 5: cari(data, in); break;
+                case 6: simpan(data, namaFile); break;
+                case 7: muat(data, namaFile); break;
+                case 0: System.out.println("Terima kasih, program selesai."); break;
+                default: System.out.println("Pilihan tidak valid!");
+            }
+            System.out.println();
+        } while (pilih != 0);
+ 
+        in.close();
+    }
+ 
+    static void tampilMenu() {
+        System.out.println("=========================================");
+        System.out.println(" SISTEM MANAJEMEN PRODUK PRODUKSI");
+        System.out.println(" PT. MANUFAKTUR SEJAHTERA");
+        System.out.println("=========================================");
+        System.out.println("1. Tambah Produk Produksi");
+        System.out.println("2. Tampilkan Semua Produk Produksi");
+        System.out.println("3. Ubah Data Produk Produksi");
+        System.out.println("4. Hapus Data Produk Produksi");
+        System.out.println("5. Cari Produk Produksi");
+        System.out.println("6. Simpan Data ke File");
+        System.out.println("7. Muat Data dari File");
+        System.out.println("0. Keluar");
+        System.out.println("=========================================");
+    }
+ 
+    static int bacaInt(Scanner in) {
+        try {
+            return Integer.parseInt(in.nextLine().trim());
+        } catch (NumberFormatException e) {
+            return -1;
+        }
+    }
+ 
+    // ---------- CRUD METHODS ----------
+ 
+    static void tambah(ArrayList<ProdukProduksi> data, Scanner in) {
+        System.out.println("--- Tambah Produk Produksi ---");
+        System.out.print("Kode Produk : ");
+        String kode = in.nextLine().trim();
+ 
+        if (cariIndexByKode(data, kode) != -1) {
+            System.out.println("Kode produk sudah ada! Gagal menambah data.");
+            return;
+        }
+ 
+        System.out.print("Nama Produk : ");
+        String nama = in.nextLine().trim();
+ 
+        System.out.print("Jumlah Produksi : ");
+        int jumlah = bacaInt(in);
+        while (jumlah < 0) {
+            System.out.print("Jumlah tidak valid, masukkan angka >= 0: ");
+            jumlah = bacaInt(in);
+        }
+ 
+        String tanggal = bacaTanggal(in, "Tanggal Produksi (dd-MM-yyyy) : ");
+ 
+        String status = pilihStatus(in);
+ 
+        data.add(new ProdukProduksi(kode, nama, jumlah, tanggal, status));
+        System.out.println("Data berhasil ditambahkan.");
+    }
+ 
+    static void tampil(ArrayList<ProdukProduksi> data) {
+        System.out.println("--- Daftar Produk Produksi ---");
+        if (data.isEmpty()) {
+            System.out.println("Belum ada data produk produksi.");
+            return;
+        }
+        cetakHeader();
+        for (int i = 0; i < data.size(); i++) {
+            cetakBaris(i + 1, data.get(i));
+        }
+    }
+ 
+    static void ubah(ArrayList<ProdukProduksi> data, Scanner in) {
+        System.out.println("--- Ubah Data Produk Produksi ---");
+        System.out.print("Masukkan kode produk yang ingin diubah : ");
+        String kode = in.nextLine().trim();
+        int idx = cariIndexByKode(data, kode);
+ 
+        if (idx == -1) {
+            System.out.println("Data dengan kode tersebut tidak ditemukan.");
+            return;
+        }
+ 
+        ProdukProduksi p = data.get(idx);
+        System.out.println("Data lama: ");
+        cetakHeader();
+        cetakBaris(idx + 1, p);
+ 
+        System.out.print("Nama Produk baru (kosongkan jika tidak berubah) : ");
+        String nama = in.nextLine().trim();
+        if (!nama.isEmpty()) p.setNama(nama);
+ 
+        System.out.print("Jumlah Produksi baru (-1 jika tidak berubah) : ");
+        int jumlah = bacaInt(in);
+        if (jumlah >= 0) p.setJumlah(jumlah);
+ 
+        System.out.print("Ubah tanggal? (y/n) : ");
+        String ubahTgl = in.nextLine().trim();
+        if (ubahTgl.equalsIgnoreCase("y")) {
+            String tanggal = bacaTanggal(in, "Tanggal Produksi baru (dd-MM-yyyy) : ");
+            p.setTanggal(tanggal);
+        }
+ 
+        System.out.print("Ubah status? (y/n) : ");
+        String ubahStatus = in.nextLine().trim();
+        if (ubahStatus.equalsIgnoreCase("y")) {
+            String status = pilihStatus(in);
+            p.setStatus(status);
+        }
+ 
+        System.out.println("Data berhasil diubah.");
+    }
+ 
+    static void hapus(ArrayList<ProdukProduksi> data, Scanner in) {
+        System.out.println("--- Hapus Data Produk Produksi ---");
+        System.out.print("Masukkan kode produk yang ingin dihapus : ");
+        String kode = in.nextLine().trim();
+        int idx = cariIndexByKode(data, kode);
+ 
+        if (idx == -1) {
+            System.out.println("Data dengan kode tersebut tidak ditemukan.");
+            return;
+        }
+ 
+        System.out.print("Yakin ingin menghapus data '" + data.get(idx).getNama() + "'? (y/n) : ");
+        String konfirmasi = in.nextLine().trim();
+        if (konfirmasi.equalsIgnoreCase("y")) {
+            data.remove(idx);
+            System.out.println("Data berhasil dihapus.");
+        } else {
+            System.out.println("Penghapusan dibatalkan.");
+        }
+    }
+ 
+    static void cari(ArrayList<ProdukProduksi> data, Scanner in) {
+        System.out.println("--- Cari Produk Produksi ---");
+        System.out.print("Masukkan kode atau nama produk : ");
+        String kunci = in.nextLine().trim().toLowerCase();
+ 
+        boolean ditemukan = false;
+        cetakHeader();
+        for (int i = 0; i < data.size(); i++) {
+            ProdukProduksi p = data.get(i);
+            if (p.getKode().toLowerCase().contains(kunci) || p.getNama().toLowerCase().contains(kunci)) {
+                cetakBaris(i + 1, p);
+                ditemukan = true;
+            }
+        }
+        if (!ditemukan) {
+            System.out.println("Data tidak ditemukan.");
+        }
+    }
+ 
+    // ---------- FILE HANDLING ----------
+ 
+    static void simpan(ArrayList<ProdukProduksi> data, String namaFile) {
+        try (PrintWriter pw = new PrintWriter(new FileWriter(namaFile))) {
+            for (ProdukProduksi p : data) {
+                pw.println(p.getKode() + ";" + p.getNama() + ";" + p.getJumlah() + ";" + p.getTanggal() + ";" + p.getStatus());
+            }
+            System.out.println("Data berhasil disimpan ke file '" + namaFile + "' (" + data.size() + " baris).");
+        } catch (IOException e) {
+            System.out.println("Gagal menyimpan data: " + e.getMessage());
+        }
+    }
+ 
+    static void muat(ArrayList<ProdukProduksi> data, String namaFile) {
+        File file = new File(namaFile);
+        if (!file.exists()) {
+            System.out.println("File '" + namaFile + "' belum ada, mulai dengan data kosong.");
+            return;
+        }
+ 
+        data.clear();
+        try (BufferedReader br = new BufferedReader(new FileReader(file))) {
+            String baris;
+            while ((baris = br.readLine()) != null) {
+                if (baris.trim().isEmpty()) continue;
+                String[] bagian = baris.split(";");
+                if (bagian.length < 5) continue;
+                String kode = bagian[0];
+                String nama = bagian[1];
+                int jumlah = Integer.parseInt(bagian[2]);
+                String tanggal = bagian[3];
+                String status = bagian[4];
+                data.add(new ProdukProduksi(kode, nama, jumlah, tanggal, status));
+            }
+            System.out.println("Data berhasil dimuat dari file '" + namaFile + "' (" + data.size() + " baris).");
+        } catch (IOException e) {
+            System.out.println("Gagal membaca file: " + e.getMessage());
+        } catch (NumberFormatException e) {
+            System.out.println("Format data pada file tidak valid: " + e.getMessage());
+        }
+    }
+ 
+    // ---------- HELPER ----------
+ 
+    static int cariIndexByKode(ArrayList<ProdukProduksi> data, String kode) {
+        for (int i = 0; i < data.size(); i++) {
+            if (data.get(i).getKode().equalsIgnoreCase(kode)) {
+                return i;
+            }
+        }
+        return -1;
+    }
+ 
+    static String bacaTanggal(Scanner in, String label) {
+        SimpleDateFormat sdf = new SimpleDateFormat("dd-MM-yyyy");
+        sdf.setLenient(false);
+        while (true) {
+            System.out.print(label);
+            String tgl = in.nextLine().trim();
+            try {
+                sdf.parse(tgl);
+                return tgl;
+            } catch (Exception e) {
+                System.out.println("Format tanggal salah, gunakan format dd-MM-yyyy (contoh: 21-06-2026).");
+            }
+        }
+    }
+ 
+    static String pilihStatus(Scanner in) {
+        String[] opsiStatus = {"Proses", "Selesai", "Ditunda", "Dibatalkan"};
+        while (true) {
+            System.out.println("Pilih status produksi:");
+            for (int i = 0; i < opsiStatus.length; i++) {
+                System.out.println((i + 1) + ". " + opsiStatus[i]);
+            }
+            System.out.print("Pilihan : ");
+            int p = bacaInt(in);
+            if (p >= 1 && p <= opsiStatus.length) {
+                return opsiStatus[p - 1];
+            }
+            System.out.println("Pilihan tidak valid, coba lagi.");
+        }
+    }
+ 
+    static void cetakHeader() {
+        System.out.printf("%-3s %-10s %-20s %-10s %-12s %-12s%n",
+                "No", "Kode", "Nama Produk", "Jumlah", "Tanggal", "Status");
+        System.out.println("--------------------------------------------------------------------");
+    }
+ 
+    static void cetakBaris(int no, ProdukProduksi p) {
+        System.out.printf("%-3d %-10s %-20s %-10d %-12s %-12s%n",
+                no, p.getKode(), p.getNama(), p.getJumlah(), p.getTanggal(), p.getStatus());
+    }
+}
+ 
+// ---------- KELAS ENTITAS (OOP: Encapsulation) ----------
+class ProdukProduksi {
+    private String kode;
+    private String nama;
+    private int jumlah;
+    private String tanggal; // format dd-MM-yyyy
+    private String status;  // Proses, Selesai, Ditunda, Dibatalkan
+ 
+    public ProdukProduksi(String kode, String nama, int jumlah, String tanggal, String status) {
+        this.kode = kode;
+        this.nama = nama;
+        this.jumlah = jumlah;
+        this.tanggal = tanggal;
+        this.status = status;
+    }
+ 
+    public String getKode() { return kode; }
+    public void setKode(String kode) { this.kode = kode; }
+
+    public String getNama() { return nama; }
+    public void setNama(String nama) { this.nama = nama; }
+ 
+    public int getJumlah() { return jumlah; }
+    public void setJumlah(int jumlah) { this.jumlah = jumlah; }
+ 
+    public String getTanggal() { return tanggal; }
+    public void setTanggal(String tanggal) { this.tanggal = tanggal; }
+ 
+    public String getStatus() { return status; }
+    public void setStatus(String status) { this.status = status; }
+}
